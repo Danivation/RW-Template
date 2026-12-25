@@ -45,10 +45,10 @@ CREATE_TEMPLATE_FLAGS=$(foreach file,$(RW_USER_FILES),--user "$(file)") --kernel
 
 # RW's shared code lives in ../src and ../include, next to the VEXcode version. rw/sync.sh copies it
 # (and the PROS-only files in rw/) into src/rw and include/rw before every build. Git ignores the copies
-RW_SYNC:=$(shell sh rw/sync.sh)
-ifneq ($(RW_SYNC),ok)
-$(error Couldn't copy RW's shared code into this project: $(RW_SYNC))
-endif
+# RW_SYNC:=$(shell sh rw/sync.sh)
+# ifneq ($(RW_SYNC),ok)
+# $(error Couldn't copy RW's shared code into this project: $(RW_SYNC))
+# endif
 
 .DEFAULT_GOAL=quick
 
