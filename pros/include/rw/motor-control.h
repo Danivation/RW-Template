@@ -1,4 +1,5 @@
 #pragma once
+#include "motor-control.h"
 #include <string>
 #include <cmath>
 
@@ -30,6 +31,7 @@ extern double horizontal_tracker_dist_from_center;
 extern double vertical_tracker_dist_from_center;
 extern double horizontal_tracker_diameter;
 extern double vertical_tracker_diameter;
+extern double left_tracker_turn_in, right_tracker_turn_in;
 extern double front_sensor_offsetX, front_sensor_offsetY;
 extern double left_sensor_offsetX, left_sensor_offsetY;
 extern double right_sensor_offsetX, right_sensor_offsetY;
@@ -64,10 +66,55 @@ void driveChassis(double left_power, double right_power);
 double getInertialHeading();
 double normalizeTarget(double angle);
 
+/**
+ * @brief Turns the robot to a specified angle using PID control, the short way.
+ * @param turn_angle: Target angle to turn to (in degrees).
+ * @param time_limit_msec: Maximum time allowed for the turn (in milliseconds).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ */
 void turnToAngle(double turn_angle, double time_limit_msec, bool exit = true, double max_output = 12);
+
+/**
+ * @brief Turns the robot to a specified angle using PID control, the way you pick.
+ * @param turn_angle: Target angle to turn to (in degrees).
+ * @param direction: clockwise (right) or counterclockwise (left). For turns of about 180 degrees, where
+ *  the short way can go either way. Up to 5 degrees past the target, it still turns the short way.
+ * @param time_limit_msec: Maximum time allowed for the turn (in milliseconds).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ */
 void turnToAngle(double turn_angle, TurnDirection direction, double time_limit_msec, bool exit = true, double max_output = 12);
+
+/**
+ * @brief Drives the robot a specified distance (in inches) using PID control.
+ * @param distance_in: Target distance to drive (positive or negative).
+ * @param time_limit_msec: Maximum time allowed for the move (in milliseconds).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ */
 void driveTo(double distance_in, double time_limit_msec, bool exit = true, double max_output = 12);
+
+/**
+ * CurveCircle
+ * @brief Drives the robot in a circular arc with a specified radius and angle.
+ * @param result_angle_deg: Target ending angle (in degrees) for the arc.
+ * @param center_radius: Radius of the circle's center (positive for curve to the right, negative for curve to the left).
+ * @param time_limit_msec: Maximum time allowed for the curve (in milliseconds).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ */
 void curveCircle(double result_angle_deg, double center_radius, double time_limit_msec, bool exit = true, double max_output = 12);
+
+/**
+ * Swing
+ * @brief Performs a swing turn, rotating the robot around a point while driving forward or backward.
+ * @param swing_angle: Target angle to swing to (in degrees).
+ * @param drive_direction: Direction to drive (1 for forward, -1 for backward).
+ * @param time_limit_msec: Maximum time allowed for the swing (in milliseconds).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ */
 void swing(double swing_angle, double drive_direction, double time_limit_msec, bool exit = true, double max_output = 12);
 
 // stopChassis() takes a VEXcode or PROS brake type, so it's declared in include/vex.h (pros/rw/api.h on PROS)
@@ -81,8 +128,41 @@ void trackNoOdomWheel();
 void trackXYOdomWheel();
 void trackXOdomWheel();
 void trackYOdomWheel();
+
+
+/**
+ * turnToPoint
+ * @brief Turns the robot to face a specific point in the field.
+ * @param x, y: Coordinates of the target point.
+ * @param direction: Direction to face the point (1 for forward, -1 for backward).
+ * @param time_limit_msec: Maximum time allowed for the turn (in milliseconds).
+ */
 void turnToPoint(double x, double y, int dir, double time_limit_msec);
+
+/**
+ * moveToPoint
+ * @brief Moves the robot to a specific point in the field, adjusting heading as needed.
+ * @param x, y: Coordinates of the target point.
+ * @param dir: Direction to move in (1 for forward, -1 for backward).
+ * @param time_limit_msec: Maximum time allowed for the move (in milliseconds).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ * @param overturn: If true, allows overturning for sharp turns.
+ */
 void moveToPoint(double x, double y, int dir, double time_limit_msec, bool exit = true, double max_output = 12, bool overturn = false);
+
+/**
+ * boomerang
+ * @brief Drives the robot in a boomerang-shaped path to a target point.
+ * @param x, y: Coordinates of the target point.
+ * @param a: Final angle of the robot to target (in degrees).
+ * @param dlead: Distance to lead the target by (in inches, set higher for curvier path, don't set above 0.6).
+ * @param time_limit_msec: Maximum time allowed for the maneuver (in milliseconds).
+ * @param dir: Direction to move in (1 for forward, -1 for backward).
+ * @param exit: If true, stops the robot at the end; if false, allows chaining.
+ * @param max_output: Maximum voltage output to motors.
+ * @param overturn: If true, allows overturning for sharp turns.
+ */
 void boomerang(double x, double y, int dir, double a, double dlead, double time_limit_msec, bool exit = true, double max_output = 12, bool overturn = false);
 
 // Holonomic drives (X-drive, mecanum) and H-drives, in src/holonomic.cpp. Set one up with
@@ -98,6 +178,21 @@ double strafeEncoderDegrees();
 void beginMotion();
 void endMotion();
 bool motionActive(double start_time, double time_limit_msec);
+
+/**
+ * runAsync
+ * @brief Runs a motion (or a few chained motions) in the background so your autonomous
+ * code keeps going. Only one async motion runs at a time: if one is still running,
+ * this waits for it to finish first. A regular motion called while an async one
+ * is running also waits for it.
+ * @param motion: Function to run, usually a lambda such as []{ moveToPoint(24, 48, 1, 2000); }
+ *
+ * Example:
+ *   runAsync([]{ moveToPoint(24, 48, 1, 2000); });
+ *   waitUntilTraveled(20);             // 20 inches into the move...
+ *   intake_motor.spin(fwd, 12, volt);  // ...start the intake
+ *   waitForMotion();
+ */
 void runAsync(void (*motion)());
 void waitForMotion();
 void waitUntilTraveled(double distance_in);

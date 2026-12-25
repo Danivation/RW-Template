@@ -60,11 +60,22 @@ bool using_vertical_tracker = false;   // Set to true if a vertical tracking whe
 // IGNORE THESE IF YOU ARE NOT USING TRACKING WHEELS
 // These comments are in the perspective of a top down view of the robot when the robot is facing vertical
 // Vertical distance from the center of the bot to the horizontal tracking wheel (in inches, positive is when the wheel is behind the center)
-double horizontal_tracker_dist_from_center = 2.71875;
 // Horizontal distance from the center of the bot to the vertical tracking wheel (in inches, positive is when the wheel is to the right of the center)
-double vertical_tracker_dist_from_center = -0.03125;
+double horizontal_tracker_dist_from_center = 0;
+double vertical_tracker_dist_from_center = 0;
 double horizontal_tracker_diameter = 1.975; // Diameter of the horizontal tracker wheel (in inches)
 double vertical_tracker_diameter = 1.975; // Diameter of the vertical tracker wheel (in inches)
+
+// 45 DEGREE ODOM SETUP (forwards-left rolling wheel = vertical, forwards-right rolling wheel = horizontal)
+
+// Inches each wheel reads per RADIAN of clockwise spin in place. Signed. Measure these (see notes).
+
+// Measure the two turn constants.
+// With both at 0, spin the robot in place exactly 10 turns clockwise,
+// and note how many degrees each sensor changed (keep the sign).
+// Then for each wheel, constant = sensor_change_deg * wheel_diameter / 7200.
+double left_tracker_turn_in = 0.0;
+double right_tracker_turn_in = 0.0;
 
 // Distance Reset setup
 // If you are not using all four distance sensors, just set the unused ones to 0

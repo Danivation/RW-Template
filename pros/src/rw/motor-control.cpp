@@ -977,8 +977,23 @@ void correctHeading() {
  * Holonomic drives and H-drives without a horizontal tracking wheel measure sideways motion with
  * their wheels instead (see strafeEncoderDegrees() in src/holonomic.cpp).
  */
+
+ // Replace your existing runOdometry() with everything below. The thread functions and
+// startOdometry() stay the same. Set using_horizontal_tracker AND using_vertical_tracker to true.
+//
+// Wiring convention for 45-degree mode (both wheels must count UP when the robot moves forward):
+//   "vertical" tracker   = wheel whose rolling direction points forward-LEFT
+//   "horizontal" tracker = wheel whose rolling direction points forward-RIGHT
+// (These describe rolling direction, not which side of the robot the wheel is mounted on.)
+
+// Move these to robot-config.cpp if you prefer
+const bool trackers_at_45 = true;
+
 void runOdometry(bool use_horizontal, bool use_vertical) {
   resetChassis();
+  // Angled mode needs both wheels
+  const bool angled = trackers_at_45 && use_horizontal && use_vertical;
+
   // Start from the current readings so a sensor that wasn't at zero doesn't look like movement
   double prev_heading_deg = getInertialHeading();
   double prev_left_deg = getLeftRotationDegree(), prev_right_deg = getRightRotationDegree();
@@ -1013,6 +1028,28 @@ void runOdometry(bool use_horizontal, bool use_vertical) {
       double delta_horizontal_in = (horizontal_deg - prev_horizontal_deg) * horizontal_tracker_diameter * M_PI / 360.0;
       double delta_vertical_in = (vertical_deg - prev_vertical_deg) * vertical_tracker_diameter * M_PI / 360.0;
       double horizontal_offset = horizontal_tracker_dist_from_center;
+      double vertical_offset = vertical_tracker_dist_from_center;
+      bool raw_glitch = false;
+
+      if (angled) {
+        double wheel_left = delta_vertical_in;    // forward-left wheel
+        double wheel_right = delta_horizontal_in; // forward-right wheel
+        raw_glitch = fabs(wheel_left) > 3 || fabs(wheel_right) > 3;
+
+        // Remove the part of each reading caused by turning
+        double delta_rad = remainder(heading_deg - prev_heading_deg, 360.0) * M_PI / 180.0;
+        wheel_left -= left_tracker_turn_in * delta_rad;
+        wheel_right -= right_tracker_turn_in * delta_rad;
+
+        // Rotate the 45-degree axes back to robot forward / right
+        delta_vertical_in = (wheel_right + wheel_left) * M_SQRT1_2;
+        delta_horizontal_in = (wheel_right - wheel_left) * M_SQRT1_2;
+
+        // Turning is already removed, so odomStep must not correct for it again
+        horizontal_offset = 0;
+        vertical_offset = 0;
+      }
+
       if (wheels_strafe) {
         // Strafing measured at the robot's center, like a horizontal tracker there
         double strafe_in_per_rev = strafe_distance_in > 0 ? strafe_distance_in : wheel_distance_in;
@@ -1024,13 +1061,13 @@ void runOdometry(bool use_horizontal, bool use_vertical) {
       // A wheel can't really travel 3 inches in 10 msec. A jump like that is a glitch, such as a motor
       // briefly disconnecting and resetting its encoder, so skip this step instead of jumping
       double forward_delta_in = use_vertical ? fabs(delta_vertical_in) : fmax(fabs(delta_left_in), fabs(delta_right_in));
-      bool glitch = forward_delta_in > 3 || (sideways && fabs(delta_horizontal_in) > 3);
+      bool glitch = raw_glitch || forward_delta_in > 3 || (sideways && fabs(delta_horizontal_in) > 3);
 
       double delta_x_in = 0, delta_y_in = 0;
       if (!glitch) {
         odomStep(prev_heading_deg, heading_deg, delta_left_in, delta_right_in, delta_horizontal_in, delta_vertical_in,
                  sideways, use_vertical, distance_between_wheels, horizontal_offset,
-                 vertical_tracker_dist_from_center, delta_x_in, delta_y_in);
+                 vertical_offset, delta_x_in, delta_y_in);
       }
       x_pos += delta_x_in;
       y_pos += delta_y_in;

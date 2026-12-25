@@ -23,4 +23,4 @@ temp.errors
 
 # pros make template
 /template/
-*.zip
+# *.zip
