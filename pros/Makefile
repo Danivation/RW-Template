@@ -29,13 +29,13 @@ EXCLUDE_COLD_LIBRARIES:= $(BINDIR)/RW-Template.a
 IS_LIBRARY:=1
 # RW-Template builds as a PROS template: "pros make template" (the release Action passes VERSION)
 LIBNAME:=RW-Template
-VERSION:=14.1.0
+VERSION:=14.1.1
 # EXCLUDE_SRC_FROM_LIB= $(SRCDIR)/unpublishedfile.c
 # this line excludes opcontrol.c and similar files
 EXCLUDE_SRC_FROM_LIB+=$(foreach file, $(SRCDIR)/main,$(foreach cext,$(CEXTS),$(file).$(cext)) $(foreach cxxext,$(CXXEXTS),$(file).$(cxxext)))
 # The robot's own files, which the template adds to a project as starting points (user files)
-# RW_USER_FILES:=$(SRCDIR)/rw-config.cpp $(SRCDIR)/rw-autons.cpp $(SRCDIR)/rw-user.cpp $(INCDIR)/rw-config.h
-RW_USER_FILES:=$(INCDIR)/rw-config.cpp
+RW_USER_FILES:=$(SRCDIR)/rw-config.cpp $(SRCDIR)/rw-autons.cpp $(SRCDIR)/rw-user.cpp $(INCDIR)/rw-config.h
+# RW_USER_FILES:=$(SRCDIR)/rw-config.cpp
 EXCLUDE_SRC_FROM_LIB+=$(filter %.cpp,$(RW_USER_FILES))
 
 # RW's headers, the make settings that link RW with the robot's code, and the simulator (sim/rw has
